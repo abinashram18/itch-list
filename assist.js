@@ -1,9 +1,12 @@
 // Voice and the Gemini features. Everything here goes through your own Sheet script.
 import { keyOf } from './insights.js';
 import { chip, el } from './views.js';
+import { createSilenceDetector } from './silence.js';
 
 const MAX_RECORD_MS = 30000;
 const GROUP_TEXTS = 60;
+const LISTEN_EVERY_MS = 100;
+const HINTS = 20;
 const $ = (id) => document.getElementById(id);
 
 const PROBLEMS = {
@@ -24,21 +27,44 @@ const toBase64 = (blob) => new Promise((resolve, reject) => {
   reader.readAsDataURL(blob);
 });
 
+// Stops the recorder once the speaker pauses. Returns a function that releases the audio tools.
+function stopOnPause(stream, recorder) {
+  const context = new AudioContext();
+  const analyser = context.createAnalyser();
+  context.createMediaStreamSource(stream).connect(analyser);
+  const samples = new Float32Array(analyser.fftSize);
+  const update = createSilenceDetector();
+  const timer = setInterval(() => {
+    analyser.getFloatTimeDomainData(samples);
+    const level = Math.sqrt(samples.reduce((total, s) => total + s * s, 0) / samples.length);
+    if (update(level, Date.now()) && recorder.state === 'recording') recorder.stop();
+  }, LISTEN_EVERY_MS);
+  return () => {
+    clearInterval(timer);
+    context.close();
+  };
+}
+
 async function record(onStop) {
-  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+  const stream = await navigator.mediaDevices.getUserMedia({
+    audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true, channelCount: 1 },
+  });
   const recorder = new MediaRecorder(stream);
   const parts = [];
   recorder.ondataavailable = (event) => parts.push(event.data);
+  let release = () => {};
   recorder.onstop = () => {
+    release();
     stream.getTracks().forEach((track) => track.stop());
     onStop(new Blob(parts, { type: recorder.mimeType }));
   };
   recorder.start();
+  release = stopOnPause(stream, recorder);
   setTimeout(() => { if (recorder.state === 'recording') recorder.stop(); }, MAX_RECORD_MS);
   return recorder;
 }
 
-export function setupVoice({ send, say, fillNote }) {
+export function setupVoice({ send, say, fillNote, getNotes }) {
   let recorder = null;
   const button = $('mic');
   const label = (text, on) => {
@@ -51,7 +77,9 @@ export function setupVoice({ send, say, fillNote }) {
     say('Writing down what you said...');
     try {
       const audio = await toBase64(blob);
-      fillNote(await askScript(send, { action: 'voice', audio, mime: blob.type.split(';')[0] }));
+      const hints = [...new Set(getNotes().filter((n) => !n.deleted).map((n) => n.text))].slice(0, HINTS);
+      const request = { action: 'voice', audio, mime: blob.type.split(';')[0], lang: $('lang').value, hints };
+      fillNote(await askScript(send, request));
       say('Check it, then press Log it.');
     } catch (err) {
       say(`Voice did not work: ${err.message}`);
@@ -65,7 +93,7 @@ export function setupVoice({ send, say, fillNote }) {
     try {
       recorder = await record(heard);
       label('Stop', true);
-      say('Listening. Tap Stop when done (30 seconds at most).');
+      say('Listening. It stops when you pause.');
     } catch (err) {
       label('Speak', false);
       say(`Cannot use the microphone: ${err.message}`);

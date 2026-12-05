@@ -23,6 +23,9 @@
         <input id="text" class="what" maxlength="500" placeholder="What itched?" aria-label="What itched?" autocomplete="off" required>
         <button type="button" class="mic" id="mic" aria-label="Speak a note">Speak</button>
       </div>
+      <div class="row end"><select id="lang" class="chip" aria-label="Voice language">
+        <option value="">Voice: auto</option><option value="en">Voice: English</option><option value="ta">Voice: தமிழ்</option>
+      </select></div>
       <div class="row" id="suggest"></div>
       <div class="row">
         <button type="button" class="chip" data-minutes="2">2</button>
@@ -74,7 +77,7 @@
     <input id="rate" class="box" type="number" min="0" step="10" inputmode="numeric">
     <details id="settings">
       <summary>Connection settings</summary>
-      <small>App version 4</small>
+      <small>App version 5</small>
       <form id="settings-form">
         <label for="url">Script web app URL</label>
         <input id="url" class="box" type="url" autocomplete="off" required>

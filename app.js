@@ -309,7 +309,9 @@ function start() {
   setupCapture();
   setupDialogs();
   setupMore();
-  setupVoice({ send, say, fillNote });
+  setupVoice({ send, say, fillNote, getNotes: () => store.get() });
+  $('lang').value = read('itch.lang', '');
+  $('lang').addEventListener('change', () => write('itch.lang', $('lang').value));
   const theme = read('itch.theme', null);
   if (theme) document.documentElement.dataset.theme = theme;
   const settings = read(SETTINGS_KEY, null);
