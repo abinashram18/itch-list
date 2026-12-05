@@ -2,7 +2,7 @@
 const WEEK_DAYS = 7;
 const SUGGESTIONS = 3;
 
-const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase();
+export const keyOf = (text) => text.trim().replace(/\s+/g, ' ').toLowerCase();
 const dayStart = (now, ago) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - ago);
 
 // Notes from `days` days, ending `skip` days before today.
@@ -13,12 +13,13 @@ export function lastDays(notes, now, skip, days) {
 }
 
 // Repeats of the same words. Text and usual minutes come from the newest note.
-export function groups(notes) {
+export function groups(notes, aliases = {}) {
   const found = new Map();
   const live = notes.filter((n) => !n.deleted).sort((a, b) => b.created_at.localeCompare(a.created_at));
   for (const n of live) {
-    const key = keyOf(n.text);
-    const group = found.get(key) ?? { key, text: n.text.trim(), count: 0, minutes: 0, usual: n.minutes };
+    const alias = aliases[keyOf(n.text)];
+    const key = keyOf(alias ?? n.text);
+    const group = found.get(key) ?? { key, text: (alias ?? n.text).trim(), count: 0, minutes: 0, usual: n.minutes };
     found.set(key, { ...group, count: group.count + 1, minutes: group.minutes + n.minutes });
   }
   return [...found.values()].sort((a, b) => b.minutes - a.minutes);

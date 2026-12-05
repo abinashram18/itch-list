@@ -7,14 +7,19 @@ const SCRIPT_URL = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/;
 
 export const isScriptUrl = (url) => SCRIPT_URL.test(url);
 
-export function newNote(text, minutes, id, now) {
+export function checkInput(text, minutes) {
   const clean = text.trim();
   if (!clean || clean.length > MAX_TEXT) throw new Error(`Write 1 to ${MAX_TEXT} characters.`);
   const count = Number(minutes);
   if (String(minutes).trim() === '' || !Number.isInteger(count) || count < 0 || count > MAX_MINUTES) {
     throw new Error(`Minutes must be a whole number from 0 to ${MAX_MINUTES}.`);
   }
-  return { id, created_at: now.toISOString(), text: clean, minutes: count, status: 'queued', deleted: false };
+  return { text: clean, minutes: count };
+}
+
+export function newNote(text, minutes, id, now, tag = '') {
+  const checked = checkInput(text, minutes);
+  return { id, created_at: now.toISOString(), ...checked, status: 'queued', deleted: false, ...(tag && { tag }) };
 }
 
 export function totals(notes, now) {
@@ -37,7 +42,7 @@ async function sendQueued(store, send) {
   const queued = store.get().filter((n) => n.status === 'queued' && !n.deleted);
   for (let at = 0; at < queued.length; at += BATCH) {
     const batch = queued.slice(at, at + BATCH)
-      .map(({ id, created_at, text, minutes }) => ({ id, created_at, text, minutes }));
+      .map(({ id, created_at, text, minutes, tag }) => ({ id, created_at, text, minutes, ...(tag && { tag }) }));
     const { saved, rejected } = await ask(send, { action: 'save', notes: batch });
     const errors = new Map(rejected.map((r) => [r.id, r.error]));
     store.update((notes) => notes.map((n) => {
@@ -54,14 +59,29 @@ async function sendDeletes(store, send) {
   }
 }
 
+// Returns true when the script is too old to take edits; they stay on the phone until it is updated.
+async function sendEdits(store, send) {
+  for (const { id, text, minutes, tag = '' } of store.get().filter((n) => n.status === 'edited' && !n.deleted)) {
+    const answer = await send({ action: 'update', note: { id, text, minutes, tag } });
+    if (!answer.ok && answer.error === 'unknown action') return true;
+    if (!answer.ok && answer.error !== 'not found') throw new Error(answer.error);
+    store.update((notes) => notes.map((n) => (n.id === id && n.text === text ? { ...n, status: 'saved' } : n)));
+  }
+  return false;
+}
+
 // What the Sheet holds wins for saved notes; unsent and rejected ones stay.
 function merge(local, remote) {
   const kept = local.filter((n) => n.deleted || n.status !== 'saved');
   const keptIds = new Set(kept.map((n) => n.id));
-  const fromSheet = remote.filter((r) => !keptIds.has(r.id)).map((r) => ({
-    id: String(r.id), created_at: String(r.created_at), text: String(r.text),
-    minutes: Number(r.minutes) || 0, status: 'saved', deleted: false,
-  }));
+  const tags = new Map(local.map((n) => [n.id, n.tag]));
+  const fromSheet = remote.filter((r) => !keptIds.has(r.id)).map((r) => {
+    const tag = r.tag === undefined ? tags.get(r.id) : String(r.tag); // an old script sends no tag
+    return {
+      id: String(r.id), created_at: String(r.created_at), text: String(r.text),
+      minutes: Number(r.minutes) || 0, status: 'saved', deleted: false, ...(tag && { tag }),
+    };
+  });
   return [...kept, ...fromSheet].sort((a, b) => b.created_at.localeCompare(a.created_at));
 }
 
@@ -69,6 +89,8 @@ function merge(local, remote) {
 export async function sync(store, send) {
   await sendQueued(store, send);
   await sendDeletes(store, send);
-  const { notes } = await ask(send, { action: 'list' });
+  const needsUpdate = await sendEdits(store, send);
+  const { notes, fixes = [], version = 1 } = await ask(send, { action: 'list' });
   store.update((local) => merge(local, notes));
+  return { version, fixes, needsUpdate };
 }

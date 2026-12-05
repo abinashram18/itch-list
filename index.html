@@ -13,10 +13,16 @@
 <body>
 <main>
   <header><h1>Itch List</h1><div class="week">lost in 7 days<b id="total"></b><span id="today"></span></div></header>
+  <p id="status" role="status"></p>
+  <button type="button" class="chip" id="undo" hidden>Undo that log</button>
+  <p class="panel" id="upgrade" hidden>Your Sheet script is the old version. Tags and edits stay on this phone, and fixes and AI stay off, until you update it.</p>
 
   <section id="log">
     <form class="capture" id="note-form">
-      <input id="text" class="what" maxlength="500" placeholder="What itched?" aria-label="What itched?" autocomplete="off" required>
+      <div class="row nowrap">
+        <input id="text" class="what" maxlength="500" placeholder="What itched?" aria-label="What itched?" autocomplete="off" required>
+        <button type="button" class="mic" id="mic" aria-label="Speak a note">Speak</button>
+      </div>
       <div class="row" id="suggest"></div>
       <div class="row">
         <button type="button" class="chip" data-minutes="2">2</button>
@@ -25,38 +31,95 @@
         <button type="button" class="chip" data-minutes="30">30</button>
         <input id="minutes" class="chip" type="number" inputmode="numeric" min="0" max="600" step="1" placeholder="min" aria-label="Minutes it cost" required>
       </div>
-      <button type="submit" class="go">Log it</button>
+      <div class="row end"><select id="tag" class="chip" aria-label="Tag"></select><button type="submit" class="go">Log it</button></div>
     </form>
-    <p id="status" role="status"></p>
     <div id="again-block"><h2>Happened again?</h2><div class="row" id="again"></div></div>
     <h2>Biggest itches, last 7 days</h2>
     <div id="slips"></div>
-    <h2>Recent notes</h2>
+  </section>
+
+  <section id="insights" hidden>
+    <p class="panel" id="compare"></p>
+    <h2>Minutes lost each day</h2>
+    <div class="panel bars" id="bars"></div>
+    <h2>When it happens</h2>
+    <div class="panel" id="parts"></div>
+    <h2>Worst repeat</h2>
+    <div id="worst"></div>
+    <div id="agent-block"><h2>Big enough to automate</h2><div id="agents"></div></div>
+    <h2>Fixes you are trying</h2>
+    <div id="fixes"></div>
+  </section>
+
+  <section id="find" hidden>
+    <input id="q" class="box" placeholder="Search notes" aria-label="Search notes">
+    <div class="row" id="tagfilter"></div>
     <ul id="notes"></ul>
+  </section>
+
+  <section id="more" hidden>
+    <h2>Ask your list</h2>
+    <small>Sends your last 200 notes to Gemini.</small>
+    <form id="ask-form" class="row nowrap"><input id="question" class="box" maxlength="300" placeholder="What wasted most time?" aria-label="Question" required><button class="chip">Ask</button></form>
+    <p class="panel" id="answer" hidden></p>
+    <h2>Merge same problems</h2>
+    <small>Sends your note texts to Gemini.</small>
+    <div class="row"><button type="button" class="chip" id="group">Find notes that mean the same</button>
+    <button type="button" class="chip" id="ungroup">Undo merging</button></div>
+    <div id="groups"></div>
+    <h2>Your data</h2>
+    <div class="row"><button type="button" class="chip" id="export">Download CSV</button>
+    <button type="button" class="chip" id="theme">Switch light or dark</button></div>
+    <label for="rate">Your hour is worth (₹), to see the cost of lost time</label>
+    <input id="rate" class="box" type="number" min="0" step="10" inputmode="numeric">
     <details id="settings">
-      <summary>Settings</summary>
-      <small>App version 3</small>
+      <summary>Connection settings</summary>
+      <small>App version 4</small>
       <form id="settings-form">
         <label for="url">Script web app URL</label>
-        <input id="url" type="url" autocomplete="off" required>
+        <input id="url" class="box" type="url" autocomplete="off" required>
         <label for="token">Token</label>
-        <input id="token" type="password" autocomplete="off" minlength="32" required>
+        <input id="token" class="box" type="password" autocomplete="off" minlength="32" required>
         <button type="submit" class="go">Save settings</button>
       </form>
     </details>
   </section>
-
-  <section id="insights" hidden>
-    <h2>Minutes lost each day</h2>
-    <div class="panel bars" id="bars"></div>
-    <p class="panel" id="compare"></p>
-    <h2>Worst repeat</h2>
-    <div id="worst"></div>
-  </section>
 </main>
+
+<dialog id="edit-dialog">
+  <form id="edit-form">
+    <h2>Edit note</h2>
+    <label for="edit-text">What itched</label><input id="edit-text" class="box" maxlength="500" required>
+    <label for="edit-minutes">Minutes</label><input id="edit-minutes" class="box" type="number" min="0" max="600" step="1" required>
+    <label for="edit-tag">Tag</label><select id="edit-tag" class="box"></select>
+    <div class="row end"><button type="button" class="chip" data-close>Cancel</button><button class="go">Save</button></div>
+  </form>
+</dialog>
+
+<dialog id="fix-dialog">
+  <form id="fix-form">
+    <h2>Try a fix for 14 days</h2>
+    <p id="fix-itch"></p>
+    <button type="button" class="chip" id="fix-suggest">Suggest a fix (sends this to Gemini)</button>
+    <label for="fix-rung">Kind of fix, cheapest first</label>
+    <select id="fix-rung" class="box">
+      <option value="stop">Stop doing the task</option>
+      <option value="setting">Change a setting or habit</option>
+      <option value="app">Use an existing app</option>
+      <option value="script">Write a small script</option>
+      <option value="agent">Build an agent</option>
+    </select>
+    <label for="fix-text">What you will do</label><input id="fix-text" class="box" maxlength="300" required>
+    <p id="fix-status" role="status"></p>
+    <div class="row end"><button type="button" class="chip" data-close>Cancel</button><button class="go">Start</button></div>
+  </form>
+</dialog>
+
 <nav>
   <button type="button" data-view="log" aria-current="page">Log</button>
   <button type="button" data-view="insights">Insights</button>
+  <button type="button" data-view="find">Find</button>
+  <button type="button" data-view="more">More</button>
 </nav>
 <script type="module" src="app.js"></script>
 </body>
