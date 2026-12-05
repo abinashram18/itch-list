@@ -156,6 +156,6 @@ $('url').value = settings?.url ?? '';
 $('settings').open = !settings;
 window.addEventListener('online', syncNow);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncNow(); });
-navigator.serviceWorker?.register('sw.js').catch((err) => say(`Offline mode unavailable: ${err.message}`));
+navigator.serviceWorker?.register('sw.js', { updateViaCache: 'none' }).catch((err) => say(`Offline mode unavailable: ${err.message}`));
 draw();
 syncNow();
