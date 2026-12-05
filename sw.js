@@ -1,6 +1,6 @@
 // Network first, so updates arrive; the cached copy opens the app offline.
-const CACHE = 'itch-list-v1';
-const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'itch-list-v2';
+const SHELL = ['./', 'index.html', 'style.css', 'app.js', 'logic.js', 'insights.js', 'views.js', 'baloo-thambi-2.ttf', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(caches.open(CACHE).then((cache) => cache.addAll(SHELL)));

@@ -2,8 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="theme-color" content="#1f6f5c">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#5b4bff">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://script.google.com https://script.googleusercontent.com">
 <title>Itch List</title>
 <link rel="manifest" href="manifest.webmanifest">
@@ -12,34 +12,51 @@
 </head>
 <body>
 <main>
-  <h1>Itch List</h1>
-  <form id="note-form">
-    <label for="text">What annoyed you?</label>
-    <textarea id="text" rows="3" maxlength="500" required></textarea>
-    <label for="minutes">Minutes it cost</label>
-    <div class="quick">
-      <button type="button" data-minutes="2">2</button>
-      <button type="button" data-minutes="5">5</button>
-      <button type="button" data-minutes="10">10</button>
-      <button type="button" data-minutes="30">30</button>
-      <input id="minutes" type="number" inputmode="numeric" min="0" max="600" step="1" required>
-    </div>
-    <button type="submit" class="save">Save</button>
-  </form>
-  <p id="status" role="status"></p>
-  <p id="totals"></p>
-  <ul id="notes"></ul>
-  <details id="settings">
-    <summary>Settings</summary>
-    <form id="settings-form">
-      <label for="url">Script web app URL</label>
-      <input id="url" type="url" autocomplete="off" required>
-      <label for="token">Token</label>
-      <input id="token" type="password" autocomplete="off" minlength="32" required>
-      <button type="submit">Save settings</button>
+  <header><h1>Itch List</h1><div class="week">lost in 7 days<b id="total"></b><span id="today"></span></div></header>
+
+  <section id="log">
+    <form class="capture" id="note-form">
+      <input id="text" class="what" maxlength="500" placeholder="What itched?" aria-label="What itched?" autocomplete="off" required>
+      <div class="row" id="suggest"></div>
+      <div class="row">
+        <button type="button" class="chip" data-minutes="2">2</button>
+        <button type="button" class="chip" data-minutes="5">5</button>
+        <button type="button" class="chip" data-minutes="10">10</button>
+        <button type="button" class="chip" data-minutes="30">30</button>
+        <input id="minutes" class="chip" type="number" inputmode="numeric" min="0" max="600" step="1" placeholder="min" aria-label="Minutes it cost" required>
+      </div>
+      <button type="submit" class="go">Log it</button>
     </form>
-  </details>
+    <p id="status" role="status"></p>
+    <div id="again-block"><h2>Happened again?</h2><div class="row" id="again"></div></div>
+    <h2>Biggest itches, last 7 days</h2>
+    <div id="slips"></div>
+    <h2>Recent notes</h2>
+    <ul id="notes"></ul>
+    <details id="settings">
+      <summary>Settings</summary>
+      <form id="settings-form">
+        <label for="url">Script web app URL</label>
+        <input id="url" type="url" autocomplete="off" required>
+        <label for="token">Token</label>
+        <input id="token" type="password" autocomplete="off" minlength="32" required>
+        <button type="submit" class="go">Save settings</button>
+      </form>
+    </details>
+  </section>
+
+  <section id="insights" hidden>
+    <h2>Minutes lost each day</h2>
+    <div class="panel bars" id="bars"></div>
+    <p class="panel" id="compare"></p>
+    <h2>Worst repeat</h2>
+    <div id="worst"></div>
+  </section>
 </main>
+<nav>
+  <button type="button" data-view="log" aria-current="page">Log</button>
+  <button type="button" data-view="insights">Insights</button>
+</nav>
 <script type="module" src="app.js"></script>
 </body>
 </html>
