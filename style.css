@@ -1,0 +1,15 @@
+:root { color-scheme: light dark; --accent: #1f6f5c; }
+body { font: 16px/1.4 system-ui, sans-serif; margin: 0; }
+main { max-width: 32rem; margin: 0 auto; padding: 1rem; }
+h1 { font-size: 1.3rem; }
+label { display: block; margin: .75rem 0 .25rem; }
+textarea, input { box-sizing: border-box; width: 100%; font: inherit; padding: .6rem; }
+button { font: inherit; min-height: 2.75rem; min-width: 2.75rem; padding: 0 .9rem; cursor: pointer; }
+.quick { display: flex; gap: .4rem; }
+.quick input { flex: 1; min-width: 0; }
+.quick button[aria-pressed="true"], .save { background: var(--accent); color: #fff; border: 0; border-radius: .3rem; }
+.save, #settings button { width: 100%; margin-top: .75rem; }
+ul { list-style: none; padding: 0; }
+li { display: flex; gap: .5rem; align-items: center; justify-content: space-between; padding: .5rem 0; border-top: 1px solid #8884; }
+li span { overflow-wrap: anywhere; }
+small { display: block; opacity: .75; }
